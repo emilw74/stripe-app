@@ -86,6 +86,12 @@
                 <h2 class="text-lg font-semibold mb-2">Klucz API Stripe</h2>
                 <input type="password" id="inputApiKey" placeholder="sk_live_..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-3 font-mono text-sm">
                 <button id="btnSaveConfig" class="w-full bg-slate-900 text-white font-medium p-3 rounded-xl hover:bg-slate-800 transition">Zapisz w telefonie</button>
+
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nazwa firmy (do tytułu raportu)</label>
+                    <input type="text" id="inputStripeCompany" placeholder="FU Wawrzyccy" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">Wartość pojawi się w tytule raportu i w nazwie pobieranego pliku PDF.</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
@@ -124,6 +130,10 @@
                     <button id="btnExportPdf" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-600 flex items-center gap-2 transition shadow-sm">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Zapisz PDF
                     </button>
+                </div>
+
+                <div id="stripeReportTitleBlock" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p id="stripeReportMainTitle" class="font-bold text-slate-800 text-base"></p>
                 </div>
 
                 <!-- Baner złączną kwotą wszystkich przelewów -->
@@ -370,6 +380,12 @@
         const grandTotalContainer = document.getElementById('grandTotalContainer');
         const grandTotalAmount = document.getElementById('grandTotalAmount');
 
+        const inputStripeCompany = document.getElementById('inputStripeCompany');
+
+        inputStripeCompany.addEventListener('input', () => {
+            localStorage.setItem('stripe_report_company', inputStripeCompany.value.trim());
+        });
+
         document.addEventListener('DOMContentLoaded', () => {
             const monthNamesPl = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
             for (let i = 0; i < 24; i++) {
@@ -381,6 +397,8 @@
             selectMonth.value = selectMonth.options[1].value;
             const savedKey = localStorage.getItem('stripe_api_key');
             if (savedKey) { inputApiKey.value = savedKey; configPanel.classList.add('hidden'); }
+            const savedStripeCompany = localStorage.getItem('stripe_report_company');
+            if (savedStripeCompany) inputStripeCompany.value = savedStripeCompany;
             const savedSumupKey = localStorage.getItem('sumup_api_key');
             if (savedSumupKey) { inputSumupApiKey.value = savedSumupKey; }
             const savedCompany = localStorage.getItem('sumup_report_company');
@@ -474,6 +492,27 @@
             }
         });
 
+        function stripeCurrentRangeLabel() {
+            const monthNames = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+            if (dateMode === 'month') {
+                const v = selectMonth.value;
+                if (!v) return '';
+                const [y, m] = v.split('-');
+                return `${monthNames[parseInt(m, 10) - 1]} ${y}`;
+            }
+            const s = inputStartDate.value;
+            const e = inputEndDate.value;
+            if (!s || !e) return '';
+            return `${s} – ${e}`;
+        }
+
+        function updateStripeReportTitles() {
+            const company = (inputStripeCompany.value || 'FU Wawrzyccy').trim();
+            const range = stripeCurrentRangeLabel();
+            const main = `${company} - raport transakcji kartowych Stripe - ${range}`;
+            document.getElementById('stripeReportMainTitle').textContent = main;
+        }
+
         function filterAndRenderResults(rawData, startStr, endStr) {
             const [sYear, sMonth, sDay] = startStr.split('-');
             const startObj = new Date(sYear, sMonth - 1, sDay, 0, 0, 0, 0);
@@ -492,6 +531,7 @@
 
         function renderResults(data) {
             payoutsList.innerHTML = '';
+            updateStripeReportTitles();
 
             if (data.length === 0) {
                 grandTotalContainer.classList.add('hidden');
@@ -572,35 +612,22 @@
             const doc = new jsPDF('p', 'pt', 'a4');
             let yPos = 40;
 
-            doc.setFontSize(18);
-            doc.text("Szczegolowy Raport Wyplat Stripe", 40, yPos);
-            yPos += 30;
+            const company = (inputStripeCompany.value || 'FU Wawrzyccy').trim();
+            const range = stripeCurrentRangeLabel();
+
+            doc.setFontSize(13);
+            doc.setFont('helvetica', 'bold');
+            doc.text(normalizeTextForPDF(`${company} - raport transakcji kartowych Stripe - ${range}`), 40, yPos);
+            yPos += 25;
+            doc.setFont('helvetica', 'normal');
 
             doc.setFontSize(14);
             doc.setFont("helvetica", "bold");
 
-            let rangeText = "";
-            if (dateMode === 'month') {
-                const [y, m] = selectMonth.value.split('-');
-                const monthNamesPdf = {
-                    "01": "Styczen", "02": "Luty", "03": "Marzec", "04": "Kwiecien",
-                    "05": "Maj", "06": "Czerwiec", "07": "Lipiec", "08": "Sierpien",
-                    "09": "Wrzesien", "10": "Pazdziernik", "11": "Listopad", "12": "Grudzien"
-                };
-                rangeText = `Miesiac: ${monthNamesPdf[m]} ${y}`;
-            } else {
-                rangeText = `Okres: ${inputStartDate.value} do ${inputEndDate.value}`;
-            }
-
-            doc.text(rangeText, 40, yPos);
-            yPos += 20;
-
-            // --- NOWA SEKCJA: SUMA WSZYSTKICH PRZELEWÓW W PDF ---
             const totalAmount = currentData.reduce((sum, payout) => sum + payout.amount, 0);
             const totalAmountStr = formatCurrency(Math.round(totalAmount * 100) / 100);
             doc.text(`Suma przelewow: ${totalAmountStr}`, 40, yPos);
 
-            // Powrót do normalnej czcionki
             doc.setFont("helvetica", "normal");
             yPos += 30;
 
@@ -656,7 +683,9 @@
                 }
             });
 
-            doc.save(`Stripe_Raport_${dateMode === 'month' ? selectMonth.value : inputStartDate.value}.pdf`);
+            const safeRange = range.replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+            const safeCompany = normalizeTextForPDF(company).replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+            doc.save(`Stripe_${safeCompany}_${safeRange || 'raport'}.pdf`);
         });
 
         // Dane demo
