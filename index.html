@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Księgowy Stripe</title>
-    
+    <title>Księgowy płatności</title>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -25,7 +25,7 @@
 
     <script>
         const manifest = {
-            name: "Stripe Raporty", short_name: "StripeRaport", display: "standalone",
+            name: "Raporty wypłat", short_name: "Raporty", display: "standalone",
             background_color: "#f8fafc", theme_color: "#4f46e5",
             icons: [{ src: "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg", sizes: "192x192", type: "image/svg+xml" }]
         };
@@ -36,71 +36,265 @@
 
     <header class="bg-indigo-600 text-white p-4 shadow-md sticky top-0 z-10 flex justify-between items-center">
         <div class="flex items-center gap-2 font-bold text-lg">
+            <button id="btnHome" class="hidden p-1 -ml-1 mr-1 rounded-full hover:bg-indigo-500 transition" aria-label="Powrót do wyboru">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            </button>
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-            Księgowy Stripe
+            <span id="headerTitle">Księgowy płatności</span>
         </div>
-        <button id="btnToggleConfig" class="p-2 bg-indigo-500 rounded-full hover:bg-indigo-400 transition shadow-sm">
+        <button id="btnToggleConfig" class="hidden p-2 bg-indigo-500 rounded-full hover:bg-indigo-400 transition shadow-sm" aria-label="Konfiguracja">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
         </button>
     </header>
 
     <main class="max-w-3xl mx-auto p-4 space-y-6">
-        
-        <div id="configPanel" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <h2 class="text-lg font-semibold mb-2">Klucz API Stripe</h2>
-            <input type="password" id="inputApiKey" placeholder="sk_live_..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-3 font-mono text-sm">
-            <button id="btnSaveConfig" class="w-full bg-slate-900 text-white font-medium p-3 rounded-xl hover:bg-slate-800 transition">Zapisz w telefonie</button>
+
+        <!-- ============================================================ -->
+        <!-- WIDOK WYBORU DOSTAWCY (chooser) -->
+        <!-- ============================================================ -->
+        <div id="chooserView" class="space-y-4">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold mb-1">Wybierz dostawcę płatności</h2>
+                <p class="text-sm text-slate-500 mb-4">Każdy dostawca ma osobny raport wypłat oraz osobny klucz API.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button id="btnPickStripe" class="text-left p-5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition group">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black tracking-tight">S</div>
+                            <span class="font-semibold text-slate-800">Stripe</span>
+                        </div>
+                        <p class="text-sm text-slate-500">Raport wypłat z transakcji kartowych Stripe – zachowana logika, którą używasz dziś.</p>
+                    </button>
+
+                    <button id="btnPickSumUp" class="text-left p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition group">
+                        <div class="flex items-center gap-3 mb-2">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black tracking-tight">SU</div>
+                            <span class="font-semibold text-slate-800">SumUp</span>
+                        </div>
+                        <p class="text-sm text-slate-500">Nowa integracja – w pierwszym kroku ustalamy klucz API i test połączenia.</p>
+                    </button>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-            <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
-                <button id="tabMonth" class="flex-1 py-2 rounded-lg text-sm font-medium transition bg-white shadow-sm text-indigo-600">Miesiąc</button>
-                <button id="tabCustom" class="flex-1 py-2 rounded-lg text-sm font-medium transition text-slate-500">Zakres dat</button>
+        <!-- ============================================================ -->
+        <!-- WIDOK STRIPE — KOD ZACHOWANY 1:1 (umieszczony w dedykowanym kontenerze) -->
+        <!-- ============================================================ -->
+        <div id="stripeView" class="hidden space-y-6">
+
+            <div id="configPanel" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold mb-2">Klucz API Stripe</h2>
+                <input type="password" id="inputApiKey" placeholder="sk_live_..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none mb-3 font-mono text-sm">
+                <button id="btnSaveConfig" class="w-full bg-slate-900 text-white font-medium p-3 rounded-xl hover:bg-slate-800 transition">Zapisz w telefonie</button>
             </div>
 
-            <div id="modeMonth">
-                <label class="block text-sm font-medium text-slate-700 mb-1">Wybierz miesiąc</label>
-                <select id="selectMonth" class="w-full p-3 border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
-            </div>
-
-            <div id="modeCustom" class="hidden flex gap-3">
-                <div class="flex-1">
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Od</label>
-                    <input type="date" id="inputStartDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+                    <button id="tabMonth" class="flex-1 py-2 rounded-lg text-sm font-medium transition bg-white shadow-sm text-indigo-600">Miesiąc</button>
+                    <button id="tabCustom" class="flex-1 py-2 rounded-lg text-sm font-medium transition text-slate-500">Zakres dat</button>
                 </div>
-                <div class="flex-1">
-                    <label class="block text-sm font-medium text-slate-700 mb-1">Do</label>
-                    <input type="date" id="inputEndDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+
+                <div id="modeMonth">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Wybierz miesiąc</label>
+                    <select id="selectMonth" class="w-full p-3 border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
                 </div>
-            </div>
 
-            <button id="btnGenerate" class="w-full mt-5 bg-indigo-600 text-white font-medium p-3 rounded-xl hover:bg-indigo-700 flex justify-center items-center gap-2 transition disabled:opacity-70">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                <span id="btnGenerateText">Pobierz transakcje</span>
-            </button>
-        </div>
+                <div id="modeCustom" class="hidden flex gap-3">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Od</label>
+                        <input type="date" id="inputStartDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Do</label>
+                        <input type="date" id="inputEndDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
 
-        <div id="errorMessage" class="hidden bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 text-sm font-medium"></div>
-
-        <div id="resultsContainer" class="hidden space-y-4">
-            <div class="flex justify-between items-center mb-2 px-1">
-                <h2 class="text-xl font-bold text-slate-800">Raport</h2>
-                <button id="btnExportPdf" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-600 flex items-center gap-2 transition shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Zapisz PDF
+                <button id="btnGenerate" class="w-full mt-5 bg-indigo-600 text-white font-medium p-3 rounded-xl hover:bg-indigo-700 flex justify-center items-center gap-2 transition disabled:opacity-70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span id="btnGenerateText">Pobierz transakcje</span>
                 </button>
             </div>
-            
-            <!-- Baner złączną kwotą wszystkich przelewów -->
-            <div id="grandTotalContainer" class="hidden bg-indigo-600 text-white p-5 rounded-2xl shadow-md flex justify-between items-center mb-4">
-                <span class="font-medium text-indigo-100 uppercase tracking-wider text-sm">Suma przelewów:</span>
-                <span id="grandTotalAmount" class="text-2xl font-black">0,00 PLN</span>
+
+            <div id="errorMessage" class="hidden bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 text-sm font-medium"></div>
+
+            <div id="resultsContainer" class="hidden space-y-4">
+                <div class="flex justify-between items-center mb-2 px-1">
+                    <h2 class="text-xl font-bold text-slate-800">Raport</h2>
+                    <button id="btnExportPdf" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-600 flex items-center gap-2 transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Zapisz PDF
+                    </button>
+                </div>
+
+                <!-- Baner złączną kwotą wszystkich przelewów -->
+                <div id="grandTotalContainer" class="hidden bg-indigo-600 text-white p-5 rounded-2xl shadow-md flex justify-between items-center mb-4">
+                    <span class="font-medium text-indigo-100 uppercase tracking-wider text-sm">Suma przelewów:</span>
+                    <span id="grandTotalAmount" class="text-2xl font-black">0,00 PLN</span>
+                </div>
+
+                <div id="payoutsList" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- WIDOK SUMUP — szkielet, w pierwszym kroku tylko klucz API + test połączenia -->
+        <!-- ============================================================ -->
+        <div id="sumupView" class="hidden space-y-6">
+
+            <div id="sumupConfigPanel" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold mb-1">Klucz API SumUp</h2>
+                <p class="text-xs text-slate-500 mb-3">Wklej osobisty klucz API wygenerowany w panelu SumUp Developer (instrukcja niżej).</p>
+                <input type="password" id="inputSumupApiKey" placeholder="sup_sk_..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none mb-3 font-mono text-sm">
+                <div class="flex gap-2">
+                    <button id="btnSaveSumupConfig" class="flex-1 bg-slate-900 text-white font-medium p-3 rounded-xl hover:bg-slate-800 transition">Zapisz w telefonie</button>
+                    <button id="btnTestSumupConnection" class="flex-1 bg-emerald-500 text-white font-medium p-3 rounded-xl hover:bg-emerald-600 transition disabled:opacity-70">
+                        <span id="btnTestSumupText">Testuj połączenie</span>
+                    </button>
+                </div>
+                <div id="sumupConnectionResult" class="hidden mt-3 p-3 rounded-xl text-sm font-medium"></div>
+
+                <div class="mt-4 pt-4 border-t border-slate-100">
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Nazwa firmy (do tytułu raportu)</label>
+                    <input type="text" id="inputSumupCompany" placeholder="FU Wawrzyccy" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">Wartość pojawi się w tytule raportu i w nazwie pobieranego pliku PDF.</p>
             </div>
 
-            <div id="payoutsList" class="space-y-4"></div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-semibold text-slate-800 mb-2">Skąd wziąć klucz API SumUp?</h3>
+                <ol class="list-decimal list-inside text-sm text-slate-600 space-y-2">
+                    <li>Zaloguj się do swojego konta SumUp na <span class="font-mono text-slate-800">me.sumup.com</span>.</li>
+                    <li>Otwórz sekcję <span class="font-semibold">Profile → Developer / API keys</span> (bezpośredni link: <span class="font-mono text-slate-800">me.sumup.com/developers</span>).</li>
+                    <li>Kliknij <span class="font-semibold">„Create API key”</span> i nadaj jej opisową nazwę, np. „Raporty wypłat”.</li>
+                    <li>Wybierz uprawnienia (scopes) potrzebne do raportu transakcji – minimum: <span class="font-mono">user.app-settings</span>, <span class="font-mono">transactions.history</span>, oraz <span class="font-mono">payments</span> (gdy dostępne, dodaj też zakres dotyczący wypłat / financials).</li>
+                    <li>Skopiuj wygenerowany klucz (zaczyna się zwykle od <span class="font-mono">sup_sk_</span>) – pojawi się tylko raz – i wklej go w polu wyżej.</li>
+                </ol>
+                <p class="text-xs text-slate-500 mt-3">Klucz jest zapisywany wyłącznie w pamięci tej przeglądarki (localStorage), tak samo jak klucz Stripe. Wywołania API SumUp idą przez backendową funkcję Netlify, klucz nie jest wystawiany w kodzie strony.</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+                    <button id="sumupTabMonth" class="flex-1 py-2 rounded-lg text-sm font-medium transition bg-white shadow-sm text-emerald-600">Miesiąc</button>
+                    <button id="sumupTabCustom" class="flex-1 py-2 rounded-lg text-sm font-medium transition text-slate-500">Zakres dat</button>
+                </div>
+
+                <div id="sumupModeMonth">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Wybierz miesiąc</label>
+                    <select id="sumupSelectMonth" class="w-full p-3 border border-slate-300 rounded-xl bg-white outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+
+                <div id="sumupModeCustom" class="hidden flex gap-3">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Od</label>
+                        <input type="date" id="sumupInputStartDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Do</label>
+                        <input type="date" id="sumupInputEndDate" class="w-full p-3 border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <button id="btnSumupGenerate" class="w-full mt-5 bg-emerald-500 text-white font-medium p-3 rounded-xl hover:bg-emerald-600 flex justify-center items-center gap-2 transition disabled:opacity-70">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span id="btnSumupGenerateText">Pobierz transakcje</span>
+                </button>
+            </div>
+
+            <div id="sumupErrorMessage" class="hidden bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 text-sm font-medium"></div>
+
+            <div id="sumupResultsContainer" class="hidden space-y-4">
+                <div class="flex justify-between items-center mb-2 px-1">
+                    <h2 class="text-xl font-bold text-slate-800">Raport SumUp</h2>
+                    <button id="btnSumupExportPdf" class="bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-emerald-600 flex items-center gap-2 transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Zapisz PDF
+                    </button>
+                </div>
+
+                <div id="sumupReportTitleBlock" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <p id="sumupReportMainTitle" class="font-bold text-slate-800 text-base"></p>
+                </div>
+
+                <div id="sumupGrandTotalContainer" class="hidden bg-emerald-500 text-white p-5 rounded-2xl shadow-md mb-4">
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium text-emerald-50 uppercase tracking-wider text-sm">Suma transakcji:</span>
+                        <span id="sumupGrandTotalAmount" class="text-2xl font-black">0,00 PLN</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 pt-2 border-t border-emerald-400/40">
+                        <span class="font-medium text-emerald-50 uppercase tracking-wider text-xs">Prowizje i kompensacje:</span>
+                        <span id="sumupGrandTotalFee" class="text-base font-bold">0,00 PLN</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="font-medium text-emerald-50 uppercase tracking-wider text-xs">Suma wypłat na konto:</span>
+                        <span id="sumupGrandTotalNet" class="text-base font-bold">0,00 PLN</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50 text-slate-600">
+                            <tr>
+                                <th class="text-left p-3 font-semibold whitespace-nowrap">Data transakcji</th>
+                                <th class="text-left p-3 font-semibold" style="min-width:160px;">Klient</th>
+                                <th class="text-right p-3 font-semibold whitespace-nowrap">Kwota transakcji</th>
+                                <th class="text-right p-3 font-semibold whitespace-nowrap">Prowizja i kompensacje</th>
+                                <th class="text-right p-3 font-semibold whitespace-nowrap">Wypłata na konto</th>
+                                <th class="text-left p-3 font-semibold whitespace-nowrap">Data wypłaty na konto</th>
+                                <th class="text-left p-3 font-semibold whitespace-nowrap">Numer wypłaty na wyciągu</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sumupTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
+
     </main>
 
     <script>
+        // =========================================================
+        // Nawigacja: chooser → Stripe / SumUp
+        // =========================================================
+        const chooserView = document.getElementById('chooserView');
+        const stripeView = document.getElementById('stripeView');
+        const sumupView = document.getElementById('sumupView');
+        const headerTitle = document.getElementById('headerTitle');
+        const btnHome = document.getElementById('btnHome');
+        const btnToggleConfigHeader = document.getElementById('btnToggleConfig');
+        const btnPickStripe = document.getElementById('btnPickStripe');
+        const btnPickSumUp = document.getElementById('btnPickSumUp');
+
+        function showChooser() {
+            chooserView.classList.remove('hidden');
+            stripeView.classList.add('hidden');
+            sumupView.classList.add('hidden');
+            headerTitle.textContent = 'Księgowy płatności';
+            btnHome.classList.add('hidden');
+            btnToggleConfigHeader.classList.add('hidden');
+        }
+        function showStripe() {
+            chooserView.classList.add('hidden');
+            stripeView.classList.remove('hidden');
+            sumupView.classList.add('hidden');
+            headerTitle.textContent = 'Księgowy Stripe';
+            btnHome.classList.remove('hidden');
+            btnToggleConfigHeader.classList.remove('hidden');
+        }
+        function showSumUp() {
+            chooserView.classList.add('hidden');
+            stripeView.classList.add('hidden');
+            sumupView.classList.remove('hidden');
+            headerTitle.textContent = 'Księgowy SumUp';
+            btnHome.classList.remove('hidden');
+            btnToggleConfigHeader.classList.add('hidden');
+        }
+
+        btnPickStripe.addEventListener('click', showStripe);
+        btnPickSumUp.addEventListener('click', showSumUp);
+        btnHome.addEventListener('click', showChooser);
+
+        // =========================================================
+        // STRIPE — istniejąca logika, NIEZMIENIONA
+        // =========================================================
         let currentData = [];
         let dateMode = 'month';
 
@@ -138,16 +332,16 @@
             const easter = getEaster(y);
             const easterMonday = new Date(y, easter.getMonth(), easter.getDate() + 1);
             const corpusChristi = new Date(y, easter.getMonth(), easter.getDate() + 60);
-            
+
             if(m === easterMonday.getMonth() && d === easterMonday.getDate()) return true;
             if(m === corpusChristi.getMonth() && d === corpusChristi.getDate()) return true;
-            
+
             return false;
         }
 
         function getAdjustedDateObj(timestamp) {
             let date = new Date(timestamp * 1000);
-            date.setHours(12, 0, 0, 0); 
+            date.setHours(12, 0, 0, 0);
             date.setDate(date.getDate() - 1);
             while(date.getDay() === 0 || date.getDay() === 6 || isPolishHoliday(date)) {
                 date.setDate(date.getDate() - 1);
@@ -187,6 +381,10 @@
             selectMonth.value = selectMonth.options[1].value;
             const savedKey = localStorage.getItem('stripe_api_key');
             if (savedKey) { inputApiKey.value = savedKey; configPanel.classList.add('hidden'); }
+            const savedSumupKey = localStorage.getItem('sumup_api_key');
+            if (savedSumupKey) { inputSumupApiKey.value = savedSumupKey; }
+            const savedCompany = localStorage.getItem('sumup_report_company');
+            if (savedCompany) inputSumupCompany.value = savedCompany;
         });
 
         btnToggleConfig.addEventListener('click', () => configPanel.classList.toggle('hidden'));
@@ -212,6 +410,9 @@
         const formatCurrency = (amount) => {
             return new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount) + ' PLN';
         };
+        const formatAmountForPdfTable = (amount) => {
+            return new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+        };
         const formatDateTime = (timestamp) => new Date(timestamp * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
 
         btnGenerate.addEventListener('click', async () => {
@@ -231,7 +432,7 @@
                 if (!startStr || !endStr) return;
             }
 
-            btnGenerate.disabled = true; 
+            btnGenerate.disabled = true;
             btnGenerateText.textContent = "Łączenie ze Stripe...";
 
             const [sY, sM, sD] = startStr.split('-');
@@ -258,10 +459,10 @@
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ apiKey, startDate: fetchStartDate, endDate: fetchEndDate })
                 });
-                
+
                 if (!response.ok) {
                     if (response.status === 404) throw new Error('Nie odnaleziono pliku backendu na serwerze Netlify.');
-                    const errData = await response.json(); 
+                    const errData = await response.json();
                     throw new Error(errData.error || 'Błąd uwierzytelnienia w Stripe. Sprawdź klucz API.');
                 }
                 const rawData = await response.json();
@@ -276,7 +477,7 @@
         function filterAndRenderResults(rawData, startStr, endStr) {
             const [sYear, sMonth, sDay] = startStr.split('-');
             const startObj = new Date(sYear, sMonth - 1, sDay, 0, 0, 0, 0);
-            
+
             const [eYear, eMonth, eDay] = endStr.split('-');
             const endObjOriginal = new Date(eYear, eMonth - 1, eDay, 23, 59, 59, 999);
 
@@ -291,13 +492,13 @@
 
         function renderResults(data) {
             payoutsList.innerHTML = '';
-            
+
             if (data.length === 0) {
                 grandTotalContainer.classList.add('hidden');
                 payoutsList.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center shadow-sm border border-slate-200"><p class="text-slate-500 font-medium">Brak wypłat księgowych w wybranym okresie.</p></div>';
             } else {
                 grandTotalContainer.classList.remove('hidden');
-                
+
                 // Wyliczanie ogólnej sumy wszystkich przelewów w wybranym okresie
                 const totalAmount = data.reduce((sum, payout) => sum + payout.amount, 0);
                 grandTotalAmount.textContent = formatCurrency(Math.round(totalAmount * 100) / 100);
@@ -310,7 +511,7 @@
                     const details = document.createElement('details');
                     details.className = "bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden group";
                     details.open = true;
-                    
+
                     let txHtml = '';
                     payout.transactions.forEach((t) => {
                         txHtml += `
@@ -347,7 +548,7 @@
                                 <svg class="w-5 h-5 text-indigo-400 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                             </div>
                         </summary>
-                        
+
                         <div class="p-0 bg-white">
                             <div class="max-h-96 overflow-y-auto px-2">
                                 ${txHtml}
@@ -377,7 +578,7 @@
 
             doc.setFontSize(14);
             doc.setFont("helvetica", "bold");
-            
+
             let rangeText = "";
             if (dateMode === 'month') {
                 const [y, m] = selectMonth.value.split('-');
@@ -390,7 +591,7 @@
             } else {
                 rangeText = `Okres: ${inputStartDate.value} do ${inputEndDate.value}`;
             }
-            
+
             doc.text(rangeText, 40, yPos);
             yPos += 20;
 
@@ -398,7 +599,7 @@
             const totalAmount = currentData.reduce((sum, payout) => sum + payout.amount, 0);
             const totalAmountStr = formatCurrency(Math.round(totalAmount * 100) / 100);
             doc.text(`Suma przelewow: ${totalAmountStr}`, 40, yPos);
-            
+
             // Powrót do normalnej czcionki
             doc.setFont("helvetica", "normal");
             yPos += 30;
@@ -410,9 +611,9 @@
 
                 doc.setFontSize(12);
                 doc.setFont("helvetica", "bold");
-                doc.setTextColor(79, 70, 229); 
+                doc.setTextColor(79, 70, 229);
                 doc.text(`Przelew na konto: ${formatCurrency(payout.amount)}`, 40, yPos);
-                
+
                 doc.setFontSize(10);
                 doc.setFont("helvetica", "normal");
                 doc.setTextColor(0, 0, 0);
@@ -423,20 +624,20 @@
                 const tableData = payout.transactions.map((t) => [
                     formatDateTime(t.created),
                     normalizeTextForPDF(t.description),
-                    formatCurrency(t.amount),
-                    formatCurrency(Math.abs(t.fee)),
-                    formatCurrency(t.net)
+                    formatAmountForPdfTable(t.amount),
+                    formatAmountForPdfTable(Math.abs(t.fee)),
+                    formatAmountForPdfTable(t.net)
                 ]);
 
-                tableData.push(['', '', 'RAZEM:', '', formatCurrency(sumBBFixed)]);
+                tableData.push(['', '', 'RAZEM:', '', formatAmountForPdfTable(sumBBFixed)]);
 
                 doc.autoTable({
                     startY: yPos + 5,
-                    head: [['Data Transakcji', 'Opis', 'Kwota', 'Prowizja', 'Wyplacono']],
+                    head: [['Data Transakcji', 'Opis', 'Kwota (PLN)', 'Prowizja (PLN)', 'Wyplacono (PLN)']],
                     body: tableData,
                     theme: 'grid',
                     styles: { fontSize: 8 },
-                    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105] }, 
+                    headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105] },
                     columnStyles: { 1: { cellWidth: 'auto' } },
                     margin: { left: 40, right: 40 },
                     didParseCell: function (data) {
@@ -478,8 +679,506 @@
                 }
             ];
         }
+
+        // =========================================================
+        // SUMUP — krok 1: zapis klucza + test połączenia
+        // =========================================================
+        const inputSumupApiKey = document.getElementById('inputSumupApiKey');
+        const btnSaveSumupConfig = document.getElementById('btnSaveSumupConfig');
+        const btnTestSumupConnection = document.getElementById('btnTestSumupConnection');
+        const btnTestSumupText = document.getElementById('btnTestSumupText');
+        const sumupConnectionResult = document.getElementById('sumupConnectionResult');
+        const inputSumupCompany = document.getElementById('inputSumupCompany');
+        let sumupCurrentData = [];
+
+        // Tytuł firmy jest zapisywany samoczynnie przy każdej zmianie pola
+        // (analogicznie jak klucz API – wartość żyje w localStorage tej przeglądarki).
+        inputSumupCompany.addEventListener('input', () => {
+            localStorage.setItem('sumup_report_company', inputSumupCompany.value.trim());
+        });
+
+        btnSaveSumupConfig.addEventListener('click', () => {
+            const key = inputSumupApiKey.value.trim();
+            if (key) {
+                localStorage.setItem('sumup_api_key', key);
+                showSumupResult('ok', 'Klucz zapisany w pamięci tej przeglądarki.');
+            }
+        });
+
+        btnTestSumupConnection.addEventListener('click', async () => {
+            const apiKey = inputSumupApiKey.value.trim();
+            if (!apiKey) {
+                showSumupResult('err', 'Wpisz klucz API SumUp przed testem połączenia.');
+                return;
+            }
+            btnTestSumupConnection.disabled = true;
+            btnTestSumupText.textContent = 'Łączenie z SumUp...';
+            sumupConnectionResult.classList.add('hidden');
+            try {
+                const response = await fetch('/.netlify/functions/sumup-api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apiKey, action: 'me' })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Nieznany błąd autoryzacji w SumUp.');
+                const merchant = data.merchant_profile && data.merchant_profile.merchant_code ? data.merchant_profile.merchant_code : '(brak)';
+                if (data.merchant_profile && data.merchant_profile.merchant_code) {
+                    localStorage.setItem('sumup_merchant_code', data.merchant_profile.merchant_code);
+                }
+                const email = data.account && data.account.username ? data.account.username : '';
+                showSumupResult('ok', `Połączenie OK. Merchant: ${merchant}${email ? ' · ' + email : ''}`);
+            } catch (err) {
+                showSumupResult('err', 'Błąd: ' + err.message);
+            } finally {
+                btnTestSumupConnection.disabled = false;
+                btnTestSumupText.textContent = 'Testuj połączenie';
+            }
+        });
+
+        function showSumupResult(kind, msg) {
+            sumupConnectionResult.textContent = msg;
+            sumupConnectionResult.className = 'mt-3 p-3 rounded-xl text-sm font-medium ' + (
+                kind === 'ok'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-red-50 text-red-700 border border-red-200'
+            );
+            sumupConnectionResult.classList.remove('hidden');
+        }
+
+        // =========================================================
+        // SUMUP — krok 2: pobieranie transakcji + grupowanie po payout_date
+        // =========================================================
+        const sumupTabMonth = document.getElementById('sumupTabMonth');
+        const sumupTabCustom = document.getElementById('sumupTabCustom');
+        const sumupModeMonth = document.getElementById('sumupModeMonth');
+        const sumupModeCustom = document.getElementById('sumupModeCustom');
+        const sumupSelectMonth = document.getElementById('sumupSelectMonth');
+        const sumupInputStartDate = document.getElementById('sumupInputStartDate');
+        const sumupInputEndDate = document.getElementById('sumupInputEndDate');
+        const btnSumupGenerate = document.getElementById('btnSumupGenerate');
+        const btnSumupGenerateText = document.getElementById('btnSumupGenerateText');
+        const sumupErrorMessage = document.getElementById('sumupErrorMessage');
+        const sumupResultsContainer = document.getElementById('sumupResultsContainer');
+        const sumupGrandTotalContainer = document.getElementById('sumupGrandTotalContainer');
+        const sumupGrandTotalAmount = document.getElementById('sumupGrandTotalAmount');
+
+        let sumupDateMode = 'month';
+
+        (function initSumupMonthPicker() {
+            const monthNamesPl = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+            for (let i = 0; i < 24; i++) {
+                const d = new Date(); d.setMonth(d.getMonth() - i);
+                const val = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0');
+                const label = monthNamesPl[d.getMonth()] + " " + d.getFullYear();
+                sumupSelectMonth.add(new Option(label, val));
+            }
+            // Domyślnie ustawiamy październik 2025 – w nim klient ma przykładowe transakcje testowe.
+            const preferred = '2025-10';
+            const hasPreferred = Array.from(sumupSelectMonth.options).some(o => o.value === preferred);
+            sumupSelectMonth.value = hasPreferred ? preferred : sumupSelectMonth.options[1]?.value || sumupSelectMonth.options[0]?.value;
+        })();
+
+        sumupTabMonth.addEventListener('click', () => {
+            sumupDateMode = 'month';
+            sumupTabMonth.className = "flex-1 py-2 rounded-lg text-sm font-medium transition bg-white shadow-sm text-emerald-600";
+            sumupTabCustom.className = "flex-1 py-2 rounded-lg text-sm font-medium transition text-slate-500";
+            sumupModeMonth.classList.remove('hidden');
+            sumupModeCustom.classList.add('hidden');
+            sumupModeCustom.classList.remove('flex');
+        });
+
+        sumupTabCustom.addEventListener('click', () => {
+            sumupDateMode = 'custom';
+            sumupTabCustom.className = "flex-1 py-2 rounded-lg text-sm font-medium transition bg-white shadow-sm text-emerald-600";
+            sumupTabMonth.className = "flex-1 py-2 rounded-lg text-sm font-medium transition text-slate-500";
+            sumupModeCustom.classList.remove('hidden');
+            sumupModeCustom.classList.add('flex');
+            sumupModeMonth.classList.add('hidden');
+        });
+
+        function sumupResolveRange() {
+            if (sumupDateMode === 'month') {
+                const val = sumupSelectMonth.value;
+                if (!val) return null;
+                const [y, m] = val.split('-');
+                const start = getLocalYMD(new Date(+y, +m - 1, 1));
+                const end = getLocalYMD(new Date(+y, +m, 0));
+                return { start, end };
+            }
+            const start = sumupInputStartDate.value;
+            const end = sumupInputEndDate.value;
+            if (!start || !end) return null;
+            return { start, end };
+        }
+
+        function sumupShowError(msg) {
+            sumupErrorMessage.textContent = msg;
+            sumupErrorMessage.classList.remove('hidden');
+        }
+
+        btnSumupGenerate.addEventListener('click', async () => {
+            sumupErrorMessage.classList.add('hidden');
+            sumupResultsContainer.classList.add('hidden');
+
+            const apiKey = inputSumupApiKey.value.trim();
+            if (!apiKey) return sumupShowError('Brak klucza API SumUp! Wpisz go w panelu wyżej.');
+
+            const range = sumupResolveRange();
+            if (!range) return sumupShowError('Wybierz zakres dat lub miesiąc.');
+
+            btnSumupGenerate.disabled = true;
+            btnSumupGenerateText.textContent = 'Łączenie z SumUp...';
+
+            // Tryb testowy – wpisanie 'test' jako klucz pokazuje dane demo, podobnie jak w Stripe.
+            if (apiKey.toLowerCase() === 'test') {
+                setTimeout(() => {
+                    renderSumupResults(generateSumupMockData(range.start));
+                    btnSumupGenerate.disabled = false;
+                    btnSumupGenerateText.textContent = 'Pobierz transakcje';
+                }, 600);
+                return;
+            }
+
+            try {
+                const merchantCode = localStorage.getItem('sumup_merchant_code') || null;
+                const response = await fetch('/.netlify/functions/sumup-api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ apiKey, action: 'transactions', merchantCode, startDate: range.start, endDate: range.end })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Błąd pobierania transakcji z SumUp.');
+
+                if (data.merchantCode) localStorage.setItem('sumup_merchant_code', data.merchantCode);
+                renderSumupResults(data.transactions || []);
+            } catch (err) {
+                sumupShowError(err.message);
+            } finally {
+                btnSumupGenerate.disabled = false;
+                btnSumupGenerateText.textContent = 'Pobierz transakcje';
+            }
+        });
+
+        function sumupFormatDateTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return iso;
+            return d.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+        }
+
+        function sumupFormatPayoutDate(payoutDate) {
+            if (!payoutDate) return 'Oczekuje na wypłatę';
+            const d = new Date(payoutDate);
+            if (isNaN(d.getTime())) return payoutDate;
+            return d.toLocaleDateString('pl-PL');
+        }
+
+        function renderSumupResults(transactions) {
+            sumupCurrentData = [];
+            const tbody = document.getElementById('sumupTableBody');
+            tbody.innerHTML = '';
+
+            // Filtrujemy tylko zaksięgowane płatności kartowe – typ PAYMENT, status SUCCESSFUL.
+            // Refundy (REFUND) zostawiamy widoczne, ale ze znakiem ujemnym.
+            const usable = transactions.filter(t => t && t.status === 'SUCCESSFUL' && (t.type === 'PAYMENT' || t.type === 'REFUND'));
+
+            // Sortowanie po dacie transakcji rosnąco – tak jak w przykładowym raporcie.
+            usable.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+            // Aktualizacja tytułu raportu (GUI + zapamiętane do PDF)
+            updateSumupReportTitles();
+
+            if (usable.length === 0) {
+                document.getElementById('sumupGrandTotalContainer').classList.add('hidden');
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500 font-medium">Brak transakcji w wybranym okresie.</td></tr>';
+                sumupResultsContainer.classList.remove('hidden');
+                return;
+            }
+
+            // Wyliczenie sum per grupa wypłaty (klucz = payout_date lub __pending__).
+            // "Wypłata na konto" sumuje `payout_amount` zwracane przez API SumUp
+            // na evencie PAYOUT (faktyczna kwota przelewu bankowego dla danej
+            // transakcji – uwzględnia prowizję oraz potrącenia z tytułu refundów
+            // innych transakcji w tym samym cyklu wypłatowym). Dla transakcji
+            // bez `payout_amount` (np. jeszcze nie rozliczonych) używamy
+            // dotychczasowej formuły amount - fee jako wartości zastępczej.
+            // "Prowizja i kompensacje" sumuje prowizję SumUpa (`fee_amount`)
+            // oraz kompensacje (`compensation_amount` = potrącenia na pokrycie
+            // refundów innych transakcji wraz z ich prowizją).
+            const groupSums = new Map();
+            usable.forEach(t => {
+                const key = t.payout_date || '__pending__';
+                if (!groupSums.has(key)) groupSums.set(key, { gross: 0, fee: 0, net: 0 });
+                const g = groupSums.get(key);
+                const amt = signedAmount(t);
+                const feeOnly = Number(t.fee_amount) || 0;
+                const compensation = Number(t.compensation_amount) || 0;
+                const fee = roundFix(feeOnly + compensation);
+                const payoutAmt = (t.payout_amount !== null && t.payout_amount !== undefined)
+                    ? Number(t.payout_amount)
+                    : (amt - feeOnly);
+                g.gross += amt;
+                g.fee += fee;
+                g.net += Number.isFinite(payoutAmt) ? payoutAmt : 0;
+            });
+
+            // Render wierszy: w pierwszym wierszu danej grupy pokazujemy kwotę wypłaty,
+            // datę wypłaty i numer wypłaty (PID...). W kolejnych wierszach tej samej grupy
+            // pole "Wypłata na konto" pokazuje kursywą "część wypłaty powyżej".
+            let currentKey = null;
+            const rowsHtml = [];
+            usable.forEach(t => {
+                const key = t.payout_date || '__pending__';
+                const isFirstInGroup = key !== currentKey;
+                currentKey = key;
+
+                const amt = signedAmount(t);
+                const feeOnly = Number(t.fee_amount) || 0;
+                const compensation = Number(t.compensation_amount) || 0;
+                const fee = roundFix(feeOnly + compensation);
+                const isRefund = t.type === 'REFUND';
+
+                let payoutCell, payoutDateCell, payoutRefCell, rowBg = '';
+                if (isFirstInGroup) {
+                    const g = groupSums.get(key);
+                    payoutCell = `<span class="font-semibold text-slate-800">${formatCurrency(roundFix(g.net))}</span>`;
+                    payoutDateCell = key === '__pending__' ? '<span class="italic text-amber-600">oczekuje</span>' : sumupFormatPayoutDate(key);
+                    payoutRefCell = t.payout_ref ? `<span class="font-mono text-xs text-slate-700">${t.payout_ref}</span>` : '<span class="text-slate-400">-</span>';
+                    rowBg = 'bg-slate-50/30';
+                } else {
+                    payoutCell = '<span class="italic text-slate-500">część wypłaty powyżej</span>';
+                    payoutDateCell = '';
+                    payoutRefCell = '';
+                }
+
+                rowsHtml.push(`
+                    <tr class="border-t border-slate-100 ${rowBg}">
+                        <td class="p-3 whitespace-nowrap text-slate-700 align-top">${sumupFormatDateOnly(t.timestamp)}${isRefund ? ' <span class="ml-1 text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-600 px-1.5 py-0.5 rounded align-middle">Refund</span>' : ''}</td>
+                        <td class="p-2 align-top"><textarea data-sumup-client-id="${escapeAttr(t.id || t.transaction_code || '')}" maxlength="30" rows="2" placeholder="Imię i nazwisko" class="sumup-client-input w-full min-w-[140px] text-sm text-slate-700 bg-transparent border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-300 focus:border-emerald-300 resize-y" style="white-space:pre-wrap; word-break:break-word;">${escapeHtml(getSumupClientNote(t.id || t.transaction_code || ''))}</textarea></td>
+                        <td class="p-3 text-right whitespace-nowrap align-top ${isRefund ? 'text-red-600' : 'text-slate-800'}">${formatCurrency(amt)}</td>
+                        <td class="p-3 text-right whitespace-nowrap align-top ${fee ? 'text-red-600' : 'text-slate-400'}">${fee ? formatCurrency(fee) : '-'}</td>
+                        <td class="p-3 text-right whitespace-nowrap align-top">${payoutCell}</td>
+                        <td class="p-3 whitespace-nowrap text-slate-700 align-top">${payoutDateCell}</td>
+                        <td class="p-3 whitespace-nowrap align-top">${payoutRefCell}</td>
+                    </tr>
+                `);
+            });
+            tbody.innerHTML = rowsHtml.join('');
+
+            // Bind handlers do zapisu danych klienta w localStorage.
+            tbody.querySelectorAll('textarea.sumup-client-input').forEach(el => {
+                el.addEventListener('input', () => {
+                    const id = el.getAttribute('data-sumup-client-id');
+                    if (id) setSumupClientNote(id, el.value);
+                });
+            });
+
+            // Sumy zbiorcze
+            let grandGross = 0, grandFee = 0, grandNet = 0;
+            groupSums.forEach(g => { grandGross += g.gross; grandFee += g.fee; grandNet += g.net; });
+            sumupGrandTotalAmount.textContent = formatCurrency(roundFix(grandGross));
+            document.getElementById('sumupGrandTotalFee').textContent = formatCurrency(roundFix(grandFee));
+            document.getElementById('sumupGrandTotalNet').textContent = formatCurrency(roundFix(grandNet));
+            document.getElementById('sumupGrandTotalContainer').classList.remove('hidden');
+
+            sumupCurrentData = usable;
+            sumupResultsContainer.classList.remove('hidden');
+        }
+
+        function roundFix(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+
+        // Persystencja ręcznie wpisanych danych klienta per transakcja (max 30 znaków).
+        const SUMUP_CLIENTS_KEY = 'sumup_client_notes';
+        function loadSumupClientNotes() {
+            try {
+                const raw = localStorage.getItem(SUMUP_CLIENTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === 'object') ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+        function getSumupClientNote(id) {
+            if (!id) return '';
+            const all = loadSumupClientNotes();
+            const v = all[id];
+            return typeof v === 'string' ? v : '';
+        }
+        function setSumupClientNote(id, value) {
+            if (!id) return;
+            const all = loadSumupClientNotes();
+            const trimmed = (value || '').slice(0, 30);
+            if (trimmed) all[id] = trimmed; else delete all[id];
+            try { localStorage.setItem(SUMUP_CLIENTS_KEY, JSON.stringify(all)); } catch (e) {}
+        }
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function escapeAttr(s) { return escapeHtml(s); }
+
+        function sumupFormatDateOnly(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function sumupCurrentRangeLabel() {
+            const monthNames = ["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+            if (sumupDateMode === 'month') {
+                const v = sumupSelectMonth.value;
+                if (!v) return '';
+                const [y, m] = v.split('-');
+                return `${monthNames[parseInt(m, 10) - 1]} ${y}`;
+            }
+            const s = sumupInputStartDate.value;
+            const e = sumupInputEndDate.value;
+            if (!s || !e) return '';
+            return `${s} – ${e}`;
+        }
+
+        function updateSumupReportTitles() {
+            const company = (inputSumupCompany.value || 'FU Wawrzyccy').trim();
+            const range = sumupCurrentRangeLabel();
+            const main = `${company} - raport transakcji kartowych SumUp - ${range}`;
+            document.getElementById('sumupReportMainTitle').textContent = main;
+        }
+
+        function signedAmount(t) {
+            const amount = Number(t.amount) || 0;
+            return t.type === 'REFUND' ? -amount : amount;
+        }
+
+        // Eksport PDF dla raportu SumUp – układ tabeli zgodny z przykładem klienta.
+        document.getElementById('btnSumupExportPdf').addEventListener('click', () => {
+            if (!sumupCurrentData || sumupCurrentData.length === 0) return;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'pt', 'a4');
+            let yPos = 40;
+
+            const company = (inputSumupCompany.value || 'FU Wawrzyccy').trim();
+            const range = sumupCurrentRangeLabel();
+
+            doc.setFontSize(13);
+            doc.setFont('helvetica', 'bold');
+            doc.text(normalizeTextForPDF(`${company} - raport transakcji kartowych SumUp - ${range}`), 40, yPos);
+            yPos += 10;
+            doc.setFont('helvetica', 'normal');
+
+            const groupSums = new Map();
+            sumupCurrentData.forEach(t => {
+                const key = t.payout_date || '__pending__';
+                if (!groupSums.has(key)) groupSums.set(key, { gross: 0, fee: 0, net: 0 });
+                const g = groupSums.get(key);
+                const amt = signedAmount(t);
+                const feeOnly = Number(t.fee_amount) || 0;
+                const compensation = Number(t.compensation_amount) || 0;
+                const fee = roundFix(feeOnly + compensation);
+                const payoutAmt = (t.payout_amount !== null && t.payout_amount !== undefined)
+                    ? Number(t.payout_amount)
+                    : (amt - feeOnly);
+                g.gross += amt;
+                g.fee += fee;
+                g.net += Number.isFinite(payoutAmt) ? payoutAmt : 0;
+            });
+
+            let currentKey = null;
+            const tableData = sumupCurrentData.map(t => {
+                const key = t.payout_date || '__pending__';
+                const isFirstInGroup = key !== currentKey;
+                currentKey = key;
+                const amt = signedAmount(t);
+                const feeOnly = Number(t.fee_amount) || 0;
+                const compensation = Number(t.compensation_amount) || 0;
+                const fee = roundFix(feeOnly + compensation);
+                const refundTag = t.type === 'REFUND' ? ' (refund)' : '';
+                const payoutCell = isFirstInGroup
+                    ? formatAmountForPdfTable(roundFix(groupSums.get(key).net))
+                    : 'czesc wyplaty powyzej';
+                const payoutDateCell = isFirstInGroup
+                    ? (key === '__pending__' ? 'oczekuje' : sumupFormatPayoutDate(key))
+                    : '';
+                const payoutRefCell = isFirstInGroup ? (t.payout_ref || '-') : '';
+                const clientNote = getSumupClientNote(t.id || t.transaction_code || '');
+                return [
+                    sumupFormatDateOnly(t.timestamp) + refundTag,
+                    normalizeTextForPDF(clientNote || ''),
+                    formatAmountForPdfTable(amt),
+                    fee ? formatAmountForPdfTable(fee) : '-',
+                    payoutCell,
+                    payoutDateCell,
+                    normalizeTextForPDF(String(payoutRefCell))
+                ];
+            });
+
+            let grandGross = 0, grandFee = 0, grandNet = 0;
+            groupSums.forEach(g => { grandGross += g.gross; grandFee += g.fee; grandNet += g.net; });
+            tableData.push([
+                'RAZEM',
+                '',
+                formatAmountForPdfTable(roundFix(grandGross)),
+                formatAmountForPdfTable(roundFix(grandFee)),
+                formatAmountForPdfTable(roundFix(grandNet)),
+                '',
+                ''
+            ]);
+
+            doc.autoTable({
+                startY: yPos + 15,
+                head: [['Data transakcji', 'Klient', 'Kwota transakcji (PLN)', 'Prowizja i kompensacje (PLN)', 'Wyplata na konto (PLN)', 'Data wyplaty na konto', 'Numer wyplaty na wyciagu']],
+                body: tableData,
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 5, overflow: 'linebreak' },
+                headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold' },
+                columnStyles: {
+                    1: { cellWidth: 90 },
+                    2: { halign: 'right' },
+                    3: { halign: 'right' },
+                    4: { halign: 'right' }
+                },
+                margin: { left: 40, right: 40 },
+                didParseCell: function (data) {
+                    if (data.row.index === tableData.length - 1) {
+                        data.cell.styles.fontStyle = 'bold';
+                        data.cell.styles.fillColor = [236, 253, 245];
+                        data.cell.styles.textColor = [4, 120, 87];
+                    }
+                }
+            });
+
+            const safeRange = range.replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+            const safeCompany = normalizeTextForPDF(company).replace(/\s+/g, '_').replace(/[^\w\-]/g, '');
+            doc.save(`SumUp_${safeCompany}_${safeRange || 'raport'}.pdf`);
+        });
+
+        function generateSumupMockData(baseDateStr) {
+            const baseDate = baseDateStr || '2025-10-01';
+            const isoAt = (offsetDays, hour) => {
+                const [y, m, d] = baseDate.split('-').map(Number);
+                const dt = new Date(Date.UTC(y, m - 1, d, hour, 0, 0));
+                dt.setUTCDate(dt.getUTCDate() + offsetDays);
+                return dt.toISOString();
+            };
+            const payoutDay = (offsetDays) => {
+                const [y, m, d] = baseDate.split('-').map(Number);
+                const dt = new Date(Date.UTC(y, m - 1, d));
+                dt.setUTCDate(dt.getUTCDate() + offsetDays);
+                return dt.toISOString().slice(0, 10);
+            };
+            return [
+                { id: 't0', transaction_code: 'TXN-0000', amount: 980.00, fee_amount: 29.55, currency: 'PLN', timestamp: isoAt(-3, 16), status: 'SUCCESSFUL', type: 'PAYMENT', payment_type: 'POS', entry_mode: 'CONTACTLESS', payout_date: payoutDay(2), payout_ref: 'PID808331', product_summary: [{ name: 'Apartament 1 noc' }] },
+                { id: 't1', transaction_code: 'TXN-0001', amount: 1560.00, fee_amount: 47.02, currency: 'PLN', timestamp: isoAt(0, 10), status: 'SUCCESSFUL', type: 'PAYMENT', payment_type: 'POS', entry_mode: 'CONTACTLESS', payout_date: payoutDay(2), payout_ref: 'PID808331', product_summary: [{ name: 'Apartament 1 noc' }] },
+                { id: 't2', transaction_code: 'TXN-0002', amount: 3120.00, fee_amount: 93.04, currency: 'PLN', timestamp: isoAt(2, 14), status: 'SUCCESSFUL', type: 'PAYMENT', payment_type: 'POS', entry_mode: 'CHIP', payout_date: payoutDay(2), payout_ref: 'PID808331' },
+                { id: 't3', transaction_code: 'TXN-0003', amount: 1755.00, fee_amount: 52.77, currency: 'PLN', timestamp: isoAt(20, 9), status: 'SUCCESSFUL', type: 'PAYMENT', payment_type: 'POS', entry_mode: 'CONTACTLESS', payout_date: payoutDay(23), payout_ref: 'PID837227', product_summary: [{ name: 'Apartament 2 noce' }] }
+            ];
+        }
     </script>
 </body>
 </html>
-
-
