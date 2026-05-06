@@ -160,7 +160,7 @@
                 <p class="text-[11px] text-slate-400 mt-2">Wartość pojawi się w tytule raportu i w nazwie pobieranego pliku PDF.</p>
             </div>
 
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+            <div id="sumupInstructions" class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
                 <h3 class="font-semibold text-slate-800 mb-2">Skąd wziąć klucz API SumUp?</h3>
                 <ol class="list-decimal list-inside text-sm text-slate-600 space-y-2">
                     <li>Zaloguj się do swojego konta SumUp na <span class="font-mono text-slate-800">me.sumup.com</span>.</li>
@@ -285,7 +285,7 @@
             sumupView.classList.remove('hidden');
             headerTitle.textContent = 'Księgowy SumUp';
             btnHome.classList.remove('hidden');
-            btnToggleConfigHeader.classList.add('hidden');
+            btnToggleConfigHeader.classList.remove('hidden');
         }
 
         btnPickStripe.addEventListener('click', showStripe);
@@ -382,12 +382,23 @@
             const savedKey = localStorage.getItem('stripe_api_key');
             if (savedKey) { inputApiKey.value = savedKey; configPanel.classList.add('hidden'); }
             const savedSumupKey = localStorage.getItem('sumup_api_key');
-            if (savedSumupKey) { inputSumupApiKey.value = savedSumupKey; }
+            if (savedSumupKey) {
+                inputSumupApiKey.value = savedSumupKey;
+                document.getElementById('sumupConfigPanel').classList.add('hidden');
+                document.getElementById('sumupInstructions').classList.add('hidden');
+            }
             const savedCompany = localStorage.getItem('sumup_report_company');
             if (savedCompany) inputSumupCompany.value = savedCompany;
         });
 
-        btnToggleConfig.addEventListener('click', () => configPanel.classList.toggle('hidden'));
+        btnToggleConfig.addEventListener('click', () => {
+            if (!document.getElementById('sumupView').classList.contains('hidden')) {
+                document.getElementById('sumupConfigPanel').classList.toggle('hidden');
+                document.getElementById('sumupInstructions').classList.toggle('hidden');
+            } else {
+                configPanel.classList.toggle('hidden');
+            }
+        });
         btnSaveConfig.addEventListener('click', () => {
             const key = inputApiKey.value.trim();
             if (key) { localStorage.setItem('stripe_api_key', key); configPanel.classList.add('hidden'); }
@@ -701,6 +712,8 @@
             const key = inputSumupApiKey.value.trim();
             if (key) {
                 localStorage.setItem('sumup_api_key', key);
+                document.getElementById('sumupConfigPanel').classList.add('hidden');
+                document.getElementById('sumupInstructions').classList.add('hidden');
                 showSumupResult('ok', 'Klucz zapisany w pamięci tej przeglądarki.');
             }
         });
